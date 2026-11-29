@@ -1,54 +1,103 @@
-# DS-SFN-GAT: A Dual-Stream Spatial-Frequency Network with Graph Attention Fusion for Robust Detection of AI-Generated Images
+<div align="center">
 
-This repository has the code for our paper:
+# DS-SFN-GAT
 
-> Sharmin, S., Hamim, S. A., Alfarhood, S., Mridha, M. F., Che, D., Mengistu, T., and Safran, M.
-> *DS-SFN-GAT: A Dual-Stream Spatial-Frequency Network with Graph Attention Fusion for Robust Detection of AI-Generated Images.* Submitted to *PeerJ Computer Science*.
+### A Dual-Stream Spatial-Frequency Network with Graph Attention Fusion for Robust Detection of AI-Generated Images
+
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![Dataset](https://img.shields.io/badge/Dataset-CIFAKE-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/datasets/birdy654/cifake-real-and-ai-generated-synthetic-images)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Journal](https://img.shields.io/badge/PeerJ-Computer%20Science-orange)](https://peerj.com/computer-science/)
+
+**Shaila Sharmin · Sultanul Arifeen Hamim · Sultan Alfarhood · Mohammad Firoz Mridha · Dunren Che · Tessema Mengistu · Mejdl Safran**
+
+</div>
 
 ---
 
-## 1. Description
+## 📑 Table of Contents
 
-AI tools can now make images that look like real photos. DS-SFN-GAT is a deep learning model that looks at an image and decides whether it is **real** or **AI-generated**.
+1. [Description](#-1-description)
+2. [Results](#-2-results)
+3. [Dataset Information](#-3-dataset-information)
+4. [Code Information](#-4-code-information)
+5. [Requirements](#%EF%B8%8F-5-requirements)
+6. [How to Use](#-6-how-to-use)
+7. [Methodology](#-7-methodology)
+8. [Citations](#-8-citations)
+9. [License and Contributions](#-9-license-and-contributions)
 
-The model looks at each image in three different ways:
+---
 
-1. **Spatial branch.** A residual CNN looks at the normal image pixels. It learns texture, edges and colour.
-2. **Frequency branch.** We convert the image to the frequency domain with the Fast Fourier Transform (FFT). AI generators often leave small patterns there that are hard to see in the normal image. A learnable high-pass filter and a small CNN pick up these patterns.
-3. **Reconstruction branch.** A small autoencoder tries to rebuild the image. Real photos contain camera noise that is hard to rebuild, while AI images are easier to rebuild. The rebuild error therefore gives a useful extra signal.
+## 📌 1. Description
 
-The spatial and frequency features are joined by a **graph attention fusion module**. Here the spatial features "look at" the frequency features and decide which parts are most useful. The joined features are then combined with the reconstruction features, and a small classifier gives the final answer.
+AI tools can now make images that look like real photos. **DS-SFN-GAT** is a deep learning model that looks at an image and decides whether it is **real** or **AI-generated**.
 
-On the CIFAKE test set, DS-SFN-GAT gets these results:
+The model looks at each image in three ways:
 
-| Metric | Result |
+| Branch | What it looks at | Why it helps |
+|---|---|---|
+| 🖼️ **Spatial** | The normal image pixels | Learns texture, edges and colour |
+| 📶 **Frequency** | The image after a Fast Fourier Transform (FFT) | AI generators leave small patterns here that are hard to see in the normal image |
+| 🔁 **Reconstruction** | How well a small autoencoder can rebuild the image | Real photos have camera noise that is hard to rebuild, while AI images are easier to rebuild |
+
+A **graph attention fusion module** joins the spatial and frequency features. The spatial features "look at" the frequency features and pick the most useful parts. This result is combined with the reconstruction features, and a small classifier gives the final answer.
+
+### Model overview
+
+```mermaid
+flowchart LR
+    A[Input image<br/>32 × 32 RGB] --> B[Spatial branch<br/>ResNet, 4 stages]
+    A --> C[FFT<br/>log-magnitude]
+    C --> D[Frequency branch<br/>Learnable high-pass filter + CNN]
+    A --> E[Reconstruction branch<br/>Autoencoder]
+    B -- 512 --> F[Graph Attention Fusion<br/>4 heads]
+    D -- 256 --> F
+    E -- rebuild error --> G[Error encoder]
+    F -- 512 --> H[Concatenate<br/>640]
+    G -- 128 --> H
+    H --> I[MLP classifier]
+    I --> J{Real or Fake}
+```
+
+---
+
+## 📊 2. Results
+
+Results on the CIFAKE test set (18,000 images):
+
+<div align="center">
+
+| Accuracy | F1-score | Precision | Recall | ROC-AUC | MCC |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **98.20%** | **0.9820** | **0.9803** | **0.9838** | **0.9976** | **0.9640** |
+
+</div>
+
+With five-fold cross-validation, the accuracy is **0.9820 ± 0.0005**.
+
+---
+
+## 📂 3. Dataset Information
+
+### 3.1 CIFAKE (main dataset)
+
+We use the **CIFAKE** dataset by Bird and Lotfi (2024).
+
+🔗 **Download:** https://www.kaggle.com/datasets/birdy654/cifake-real-and-ai-generated-synthetic-images
+
+| Property | Value |
 |---|---|
-| Accuracy | 98.20% |
-| F1-score | 0.9820 |
-| Precision | 0.9803 |
-| Recall | 0.9838 |
-| ROC-AUC | 0.9976 |
-| MCC | 0.9640 |
+| Total images | 120,000 colour images |
+| Image size | 32 × 32 pixels |
+| Real images | 60,000 (from CIFAR-10) |
+| Fake images | 60,000 (made with Stable Diffusion v1.4) |
+| Labels | REAL = 0, FAKE = 1 |
 
-With five-fold cross-validation, the accuracy is 0.9820 ± 0.0005.
+> **Note:** The dataset is not included in this repository. Please download it from Kaggle.
 
----
-
-## 2. Dataset Information
-
-### 2.1 CIFAKE (main dataset)
-
-We use the **CIFAKE** dataset by Bird and Lotfi (2024). You can download it from Kaggle:
-https://www.kaggle.com/datasets/birdy654/cifake-real-and-ai-generated-synthetic-images
-
-About the dataset:
-
-- 120,000 colour images, each 32 × 32 pixels
-- 60,000 real images, taken from CIFAR-10
-- 60,000 fake images, made with Stable Diffusion v1.4
-- Labels: REAL = 0, FAKE = 1
-
-We do not include the dataset in this repository. Please download it from Kaggle. After you unzip it, the folders should look like this:
+After you unzip it, the folders should look like this:
 
 ```
 cifake/
@@ -60,110 +109,115 @@ cifake/
     └── FAKE/
 ```
 
-**How we split the data.** We do not use the original CIFAKE train/test split. Instead, we put all 120,000 images together. Then we split them into training (70%), validation (15%) and test (15%) sets. We use stratified sampling with random seed 42, so every set has the same number of real and fake images.
+**How we split the data.** We do not use the original CIFAKE train/test split. Instead, we put all 120,000 images together. Then we split them into **70% training, 15% validation and 15% test**. We use stratified sampling with **random seed 42**, so each set has the same number of real and fake images.
 
 | Set | Real | Fake | Total |
-|---|---|---|---|
+|---|---:|---:|---:|
 | Training | 42,000 | 42,000 | 84,000 |
 | Validation | 9,000 | 9,000 | 18,000 |
 | Test | 9,000 | 9,000 | 18,000 |
 | **Total** | **60,000** | **60,000** | **120,000** |
 
-### 2.2 Tiny GenImage (extra experiment)
+### 3.2 Tiny GenImage (extra experiment)
 
-To check whether the model works on images from other generators, we also used small parts of the **GenImage** dataset (Zhu et al., 2023):
-https://github.com/GenImage-Dataset/GenImage
+To check whether the model also works on images from other generators, we used small parts of the **GenImage** dataset (Zhu et al., 2023).
 
-We used six generators: BigGAN, VQDM, SD1.5, WuKong, ADM and GLIDE. For each one, we took 5,000 real and 5,000 fake images with a fixed random seed. We resized them from 64 × 64 to 32 × 32 and split them the same way as CIFAKE. We trained and tested the model on each generator separately.
+🔗 **Source:** https://github.com/GenImage-Dataset/GenImage
+
+- **Generators:** BigGAN, VQDM, SD1.5, WuKong, ADM and GLIDE
+- **Images per generator:** 5,000 real and 5,000 fake, picked with a fixed random seed
+- **Image size:** resized from 64 × 64 to 32 × 32
+- **Setup:** the model is trained and tested on each generator separately
 
 ---
 
-## 3. Code Information
+## 🧩 4. Code Information
 
-### 3.1 Files
+### 4.1 Files
 
 ```
 DS-SFN-GAT/
 ├── README.md           This file
 ├── requirements.txt    Python packages needed
-├── LICENSE             Code licence
-└── DS-SFN-GAT.ipynb    Full code: data loading, model, training, testing and explanation maps
+├── LICENSE             Code licence (MIT)
+└── DS-SFN-GAT.ipynb    Full code: data, model, training, testing and explanation maps
 ```
 
-### 3.2 Main parts of the code
+### 4.2 Main parts of the code
 
-| Part | What it does |
-|---|---|
-| Data loading | Joins the CIFAKE folders, makes the 70/15/15 split, and prepares a pixel input and a frequency input for each image |
-| `spatial_bb` | Spatial branch. A small ResNet with 4 stages (64 → 128 → 256 → 512 channels). Outputs a 512-length feature vector. |
-| `spec_branch` | Frequency branch. A learnable high-pass filter, then 4 conv layers (3 → 32 → 64 → 128 → 256 channels). Outputs a 256-length feature vector. |
-| GAT fusion | Joins the spatial and frequency features with 4-head attention, then a feed-forward layer. Outputs a 512-length vector. |
-| `recon_branch` | Autoencoder that rebuilds the image. The rebuild error is turned into a 128-length vector. |
-| Classifier | Joins the 512 + 128 features (640 in total) and gives one output score. |
-| Training and testing | Trains the model, keeps the best checkpoint, and reports test results |
-| Explanation maps | Grad-CAM, Grad-CAM++, Score-CAM, Layer-CAM, SHAP and saliency maps |
+| Part | What it does | Output |
+|---|---|---|
+| **Data loading** | Joins the CIFAKE folders, makes the 70/15/15 split, and prepares a pixel input and a frequency input for each image | Data loaders |
+| **`spatial_bb`** | Small ResNet with 4 stages (64 → 128 → 256 → 512 channels) | 512 features |
+| **`spec_branch`** | Learnable high-pass filter + 4 conv layers (3 → 32 → 64 → 128 → 256 channels) | 256 features |
+| **GAT fusion** | Joins spatial and frequency features with 4-head attention and a feed-forward layer | 512 features |
+| **`recon_branch`** | Autoencoder that rebuilds the image and encodes the rebuild error | 128 features |
+| **Classifier** | Joins 512 + 128 = 640 features and gives one score | Real / Fake |
+| **Training and testing** | Trains the model, keeps the best checkpoint, and reports test results | Metrics and figures |
+| **Explanation maps** | Grad-CAM, Grad-CAM++, Score-CAM, Layer-CAM, SHAP and saliency maps | Heatmaps |
 
 The model has about **16.64 million** trainable parameters.
 
 ---
 
-## 4. Requirements
+## ⚙️ 5. Requirements
 
-You need Python 3.10 or newer and a GPU with CUDA. The main packages are:
+You need **Python 3.10 or newer** and a **GPU with CUDA**.
+
+Main packages:
 
 ```
-torch
-torchvision
-numpy
-scipy
-scikit-learn
-pillow
-matplotlib
-seaborn
-tqdm
-opencv-python
-shap
-ipywidgets
+torch          torchvision    numpy         scipy
+scikit-learn   pillow         matplotlib    seaborn
+tqdm           opencv-python  shap          ipywidgets
 ```
 
-The exact versions we used are in `requirements.txt`. To install them, run:
+The exact versions we used are listed in `requirements.txt`. To install them, run:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-We trained the model on one NVIDIA A100 GPU (80 GB). Training for 40 epochs took about 4.2 hours. A smaller GPU will also work, but training will be slower.
+> **Hardware used:** one NVIDIA A100 GPU (80 GB). Training for 40 epochs took about **4.2 hours**. A smaller GPU will also work, but training will be slower.
 
 ---
 
-## 5. How to Use
+## 🚀 6. How to Use
 
-### 5.1 On your own computer
+### Option A: On your own computer
 
-1. Download the code:
-   ```bash
-   git clone https://github.com/Arifeenhamim/DS-SFN-GAT.git
-   cd DS-SFN-GAT
-   ```
-2. Install the packages (see Section 4).
-3. Download CIFAKE from Kaggle and unzip it.
-4. Open `DS-SFN-GAT.ipynb` and change the dataset path to where you saved CIFAKE:
-   ```python
-   DATASET_ROOT = Path("/path/to/cifake")
-   ```
-5. Run all the cells from top to bottom.
+**Step 1.** Download the code:
 
-The notebook will split the data, train the model for 40 epochs, and save the best model. It then tests that model and shows the results and figures.
+```bash
+git clone https://github.com/Arifeenhamim/DS-SFN-GAT.git
+cd DS-SFN-GAT
+```
 
-### 5.2 On Kaggle
+**Step 2.** Install the packages:
+
+```bash
+pip install -r requirements.txt
+```
+
+**Step 3.** Download CIFAKE from Kaggle and unzip it.
+
+**Step 4.** Open `DS-SFN-GAT.ipynb` and change the dataset path:
+
+```python
+DATASET_ROOT = Path("/path/to/cifake")
+```
+
+**Step 5.** Run all the cells from top to bottom.
+
+### Option B: On Kaggle
 
 1. Upload `DS-SFN-GAT.ipynb` to Kaggle.
 2. Click **Add Input** and add the CIFAKE dataset.
-3. Turn on a GPU.
+3. Turn on a **GPU**.
 4. Change `DATASET_ROOT` to the dataset path shown in Kaggle.
-5. Run all the cells.
+5. Click **Run All**.
 
-### 5.3 What you get
+### What you get
 
 | File | What it shows |
 |---|---|
@@ -176,70 +230,71 @@ The notebook will split the data, train the model for 40 epochs, and save the be
 
 ---
 
-## 6. Methodology
+## 🔬 7. Methodology
 
-### 6.1 Preparing the images
+### 7.1 Preparing the images
 
-**Pixel input.** We normalise each colour channel with the CIFAR-10 mean (0.4914, 0.4822, 0.4465) and standard deviation (0.2023, 0.1994, 0.2010).
-
-**Frequency input.** We make the frequency input for each colour channel in three steps:
-1. Apply the 2D FFT and move the zero frequency to the centre.
-2. Take the log of the magnitude: log(1 + |FFT|).
-3. Scale the values to the range 0 to 1.
-
-**Data augmentation.** During training only, we randomly flip images left-right and use a random crop (32 × 32 with 4 pixels of padding). Validation and test images are not changed.
-
-### 6.2 The model
-
-1. The spatial branch turns the image into a 512-length feature vector.
-2. The frequency branch turns the frequency input into a 256-length feature vector. Its high-pass filter starts as a Laplacian filter, and the model learns how much to use it.
-3. The graph attention module joins these two vectors into one 512-length vector. It uses 4 attention heads.
-4. The reconstruction branch rebuilds the image and turns the rebuild error into a 128-length vector.
-5. The classifier joins the two vectors (640 in total). It passes them through Linear(640 → 256), ReLU, Dropout(0.3) and Linear(256 → 1) to get the final score.
-
-### 6.3 Loss function
-
-The model learns two tasks at the same time: classifying the image and rebuilding the image. The total loss is:
-
-**Total loss = classification loss (BCE) + 0.3 × rebuild loss (MSE)**
-
-We chose the value 0.3 by testing 0.1, 0.2, 0.3 and 0.5 on the validation set.
-
-### 6.4 Training settings
-
-| Setting | Value |
+| Input | Steps |
 |---|---|
-| Optimizer | AdamW |
-| Learning rate | 0.0003 |
-| Weight decay | 0.01 |
-| Learning rate schedule | Cosine annealing |
-| Epochs | 40 |
-| Batch size | 256 |
-| Dropout | 0.3 |
-| Rebuild loss weight | 0.3 |
-| Gradient clipping | 1.0 |
-| Mixed precision | Yes (bfloat16) |
-| Attention heads | 4 |
-| Random seed | 42 |
+| **Pixel input** | Normalise each colour channel with the CIFAR-10 mean (0.4914, 0.4822, 0.4465) and std (0.2023, 0.1994, 0.2010) |
+| **Frequency input** | ① Apply 2D FFT and move the zero frequency to the centre → ② take log(1 + \|FFT\|) → ③ scale values to 0–1 |
+| **Augmentation** *(training only)* | Random left-right flip and random crop (32 × 32 with 4-pixel padding) |
 
-After each epoch, we check the loss on the validation set. We keep the model with the **lowest validation loss** and use it for the final test. The test set is used only once, at the very end.
+Validation and test images are not augmented.
 
-### 6.5 Evaluation
+### 7.2 The model, step by step
 
-We report accuracy, precision, recall, F1-score, ROC-AUC and MCC. FAKE is the positive class.
+1. The **spatial branch** turns the image into **512** features.
+2. The **frequency branch** turns the frequency input into **256** features. Its high-pass filter starts as a Laplacian filter, and the model learns how much to use it.
+3. The **graph attention module** joins these into **512** features using 4 attention heads.
+4. The **reconstruction branch** rebuilds the image and turns the rebuild error into **128** features.
+5. The **classifier** joins everything (**640** features) and passes it through `Linear(640→256) → ReLU → Dropout(0.3) → Linear(256→1)`.
+
+### 7.3 Loss function
+
+The model learns two tasks at the same time: classifying the image and rebuilding the image.
+
+<div align="center">
+
+**Total loss = Classification loss (BCE) + 0.3 × Rebuild loss (MSE)**
+
+</div>
+
+We chose **0.3** after testing 0.1, 0.2, 0.3 and 0.5 on the validation set.
+
+### 7.4 Training settings
+
+| Setting | Value | | Setting | Value |
+|---|---|---|---|---|
+| Optimizer | AdamW | | Dropout | 0.3 |
+| Learning rate | 0.0003 | | Rebuild loss weight | 0.3 |
+| Weight decay | 0.01 | | Gradient clipping | 1.0 |
+| LR schedule | Cosine annealing | | Mixed precision | bfloat16 |
+| Epochs | 40 | | Attention heads | 4 |
+| Batch size | 256 | | Random seed | 42 |
+
+After each epoch, we check the validation loss. We keep the model with the **lowest validation loss** and use it for the final test. The test set is used **only once**, at the very end.
+
+### 7.5 Evaluation
+
+We report **accuracy, precision, recall, F1-score, ROC-AUC and MCC**. FAKE is the positive class.
 
 We also ran these extra experiments:
 
-- **Ablation study.** We removed parts of the model to see how much each part helps.
-- **Loss weight test.** We tried rebuild loss weights of 0.1, 0.2, 0.3 and 0.5.
-- **Noise test.** We added Gaussian, speckle and Poisson noise to the test images at three levels (0.05, 0.10 and 0.20).
-- **Five-fold cross-validation.** We checked that the results stay stable across different splits.
-- **Other generators.** We tested the model on six generators from GenImage (see Section 2.2).
-- **Explanation maps.** We used Grad-CAM, Grad-CAM++, Score-CAM, Layer-CAM, SHAP and saliency maps to see which parts of the image the model uses. CIFAKE images are very small (32 × 32), so we enlarge them with SwinIR before showing the maps. The enlarging is only for display.
+| Experiment | What we did |
+|---|---|
+| **Ablation study** | Removed parts of the model to see how much each part helps |
+| **Loss weight test** | Tried rebuild loss weights of 0.1, 0.2, 0.3 and 0.5 |
+| **Noise test** | Added Gaussian, speckle and Poisson noise to test images at levels 0.05, 0.10 and 0.20 |
+| **Five-fold cross-validation** | Checked that results stay stable across different splits |
+| **Other generators** | Tested on six generators from GenImage |
+| **Explanation maps** | Used Grad-CAM, Grad-CAM++, Score-CAM, Layer-CAM, SHAP and saliency maps to see which parts of the image the model uses |
+
+> **Note on explanation maps:** CIFAKE images are very small (32 × 32), so we enlarge them with SwinIR before showing the maps. The enlarging is only for display.
 
 ---
 
-## 7. Citations
+## 📚 8. Citations
 
 If you use this code, please cite our paper:
 
@@ -255,7 +310,8 @@ If you use this code, please cite our paper:
 }
 ```
 
-We also used these datasets and methods:
+<details>
+<summary><b>Datasets and methods we used (click to expand)</b></summary>
 
 - Bird, J. J. and Lotfi, A. (2024). CIFAKE: Image Classification and Explainable Identification of AI-Generated Synthetic Images. *IEEE Access*. https://doi.org/10.1109/ACCESS.2024.3356122
 - Krizhevsky, A. (2009). Learning Multiple Layers of Features from Tiny Images (CIFAR-10). University of Toronto.
@@ -267,17 +323,27 @@ We also used these datasets and methods:
 - Lundberg, S. M. and Lee, S.-I. (2017). A Unified Approach to Interpreting Model Predictions. *NeurIPS*.
 - Liang, J. et al. (2021). SwinIR: Image Restoration Using Swin Transformer. *ICCV Workshops*.
 
+</details>
+
 ---
 
-## 8. License and Contributions
+## 📄 9. License and Contributions
 
-**License.** This code is shared under the MIT License (see the `LICENSE` file). The CIFAKE and GenImage datasets have their own licences.
+**License.** This code is shared under the **MIT License** (see [`LICENSE`](LICENSE)). The CIFAKE and GenImage datasets have their own licences.
 
-**Questions and problems.** If you find a bug or have a question, please open an issue here:
-https://github.com/Arifeenhamim/DS-SFN-GAT/issues
-
-When you report a problem, please include the error message and tell us which cell caused it. Please also give your Python, PyTorch and CUDA versions.
+**Questions and problems.** If you find a bug or have a question, please [open an issue](https://github.com/Arifeenhamim/DS-SFN-GAT/issues). Please include:
+- the error message
+- the cell that caused it
+- your Python, PyTorch and CUDA versions
 
 **Contributions.** Pull requests are welcome. Please explain what you changed and why.
 
-**Contact.** Corresponding author: Mejdl Safran (mejdl@ksu.edu.sa)
+**Contact.** Corresponding author: **Mejdl Safran** ([mejdl@ksu.edu.sa](mailto:mejdl@ksu.edu.sa))
+
+---
+
+<div align="center">
+
+⭐ If you find this work useful, please give the repository a star.
+
+</div>
