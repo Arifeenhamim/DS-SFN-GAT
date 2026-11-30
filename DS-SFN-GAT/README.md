@@ -343,7 +343,7 @@ If you use this code, please cite our paper:
 
 **Contributions.** Pull requests are welcome. Please explain what you changed and why.
 
-**Contact.** Corresponding author: **Mejdl Safran** ([mejdl@ksu.edu.sa](mailto:mejdl@ksu.edu.sa))
+
 
 ---
 
