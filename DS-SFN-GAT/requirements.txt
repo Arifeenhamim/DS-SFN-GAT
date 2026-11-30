@@ -1,0 +1,14 @@
+torch
+torchvision
+numpy
+scipy
+scikit-learn
+pillow
+matplotlib
+seaborn
+tqdm
+ipywidgets
+opencv-python
+timm
+einops
+shap
