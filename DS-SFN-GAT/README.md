@@ -8,7 +8,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Dataset](https://img.shields.io/badge/Dataset-CIFAKE-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/datasets/birdy654/cifake-real-and-ai-generated-synthetic-images)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.24450808)
 
 **Shaila Sharmin · Sultanul Arifeen Hamim · Sultan Alfarhood · Mohammad Firoz Mridha · Dunren Che · Tessema Mengistu · Mejdl Safran**
 
