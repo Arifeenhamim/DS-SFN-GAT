@@ -357,9 +357,3 @@ To cite the code itself, please use the Zenodo DOI: https://doi.org/10.5281/zeno
 
 **License.** This code is shared under the **MIT License** (see [`LICENSE`](LICENSE)). The CIFAKE dataset and the SwinIR code and weights are third-party materials and keep their own licences.
 
-**Questions and problems.** If you find a bug or have a question, please [open an issue](https://github.com/Arifeenhamim/DS-SFN-GAT/issues). Please include:
-- the error message
-- the cell that caused it
-- your Python, PyTorch and CUDA versions
-
-**Contributions.** Pull requests are welcome. Please explain what you changed and why, and do not change the default settings that reproduce the reported results.
